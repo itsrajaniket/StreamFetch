@@ -1,0 +1,1411 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StreamFetch — Easy Video &amp; Music Downloader</title>
+  <style>
+    :root {
+      --bg: #0e1318;
+      --card: #161d26;
+      --card-alt: #1d2632;
+      --border: #2a3545;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --success-hover: #16a34a;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --btn: #253040;
+      --btn-hover: #324054;
+      --input: #10161e;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --card-alt: #f8fafc;
+      --border: #dce3ec;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --btn: #e8eef5;
+      --btn-hover: #d8e2ee;
+      --input: #f8fafc;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .brand span { color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--warning-bg);
+      border: 1px solid var(--warning);
+      color: var(--warning);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .banner.show { display: flex; }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"], select {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+    #urlInput {
+      flex: 1;
+      height: 46px;
+      padding: 0 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      height: 36px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--btn);
+      color: var(--text);
+      transition: background 0.15s, transform 0.05s, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled) { background: var(--btn-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+    .btn-soft-success { background: var(--success-bg); color: var(--success); }
+    .btn-soft-success:hover:not(:disabled) { background: var(--success); color: #fff; }
+    .btn-lg { height: 46px; padding: 0 18px; border-radius: 12px; font-size: 14px; }
+    .btn-sm { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      display: none;
+    }
+    .status-msg.show { display: block; }
+    .status-msg.error { color: var(--danger); }
+
+    .idle-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px 8px;
+    }
+
+    .preview {
+      display: none;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .preview.show { display: flex; }
+    .thumb-wrap {
+      width: 224px;
+      min-width: 224px;
+      height: 126px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--input);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview-info { flex: 1; min-width: 0; }
+    .video-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      line-height: 1.3;
+    }
+    .video-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      flex-direction: column;
+      gap: 1px;
+      height: auto;
+      min-height: 44px;
+      padding: 6px 14px;
+    }
+    .preset-btn .preset-size {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.78;
+    }
+    .preset-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .playlist-hint-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .playlist-hint-bar.show { display: flex; }
+
+    /* Playlist area */
+    .playlist-area { display: none; }
+    .playlist-area.show { display: block; }
+    .pl-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .pl-title { font-size: 16px; font-weight: 700; margin: 0 0 2px; }
+    .pl-meta { font-size: 12px; color: var(--muted); }
+    .pl-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .pl-filter {
+      flex: 1;
+      min-width: 140px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .pl-list {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-alt);
+    }
+    .pl-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pl-item:last-child { border-bottom: none; }
+    .pl-item:hover:not(.disabled) { background: rgba(59, 130, 246, 0.08); }
+    .pl-item.disabled { opacity: 0.45; cursor: not-allowed; }
+    .pl-idx { color: var(--muted); font-size: 12px; width: 26px; text-align: right; flex-shrink: 0; }
+    .pl-item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pl-dur { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+    .pl-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pl-subfolder {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .download-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 10px;
+    }
+    #downloadBtn { min-width: 190px; height: 44px; font-size: 15px; border-radius: 12px; }
+
+    .adv-drawer {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+    }
+    .adv-drawer.show { display: flex; }
+    .adv-drawer select { height: 34px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+    .exact-note { width: 100%; color: var(--accent); font-size: 12px; display: none; }
+    .exact-note.show { display: block; }
+
+    .folder-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .folder-path {
+      flex: 1;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 160px;
+    }
+    .space-pill {
+      font-weight: 700;
+      color: var(--success);
+      font-size: 12px;
+    }
+    .space-pill.low { color: var(--danger); }
+
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .queue-header h2 { margin: 0; font-size: 15px; }
+    .empty-queue {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 24px 0;
+    }
+
+    .job-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .job-title {
+      font-size: 13px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+      background: var(--btn);
+      color: var(--muted);
+    }
+    .badge.downloading { color: var(--accent); }
+    .badge.processing, .badge.paused { background: var(--warning-bg); color: var(--warning); }
+    .badge.completed { background: var(--success-bg); color: var(--success); }
+    .badge.failed { background: var(--danger-bg); color: var(--danger); }
+
+    .progress-track {
+      height: 9px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .progress-fill.completed { background: var(--success); }
+    .progress-fill.processing, .progress-fill.paused { background: var(--warning); }
+    .progress-fill.failed { background: var(--danger); }
+
+    .job-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .job-meta { font-size: 12px; color: var(--muted); }
+    .job-error { font-size: 12px; color: var(--danger); margin-top: 6px; }
+    .job-actions { display: flex; gap: 6px; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    .modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-hdr h3 { margin: 0; font-size: 16px; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; }
+    .modal-ftr { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      font-size: 13px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .dep-box {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .dep-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .dep-log {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow-y: auto;
+      display: none;
+    }
+    .dep-log.show { display: block; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    @media (max-width: 680px) {
+      .preview { flex-direction: column; }
+      .thumb-wrap { width: 100%; height: 180px; }
+      .url-row { flex-wrap: wrap; }
+      #pasteBtn, #goBtn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>StreamFetch</h1>
+        <span>Easy Video &amp; Music Saver</span>
+      </div>
+      <div class="header-actions">
+        <button id="settingsBtn" type="button">Settings</button>
+        <button id="themeBtn" type="button">Light Mode</button>
+      </div>
+    </header>
+
+    <div id="setupBanner" class="banner">
+      <span id="setupBannerText">Quick setup needed before downloading.</span>
+      <button id="fixSetupBtn" type="button" class="btn-sm" style="background:#f59e0b;color:#000;">Fix Now</button>
+    </div>
+
+    <div class="card">
+      <div class="step-title">1. Paste your video link</div>
+      <div class="url-row">
+        <input id="urlInput" type="text" placeholder="https://... (paste a link and it loads automatically)" autocomplete="off" />
+        <button id="pasteBtn" type="button" class="btn-primary btn-lg">Paste &amp; Load</button>
+        <button id="goBtn" type="button" class="btn-lg">Go</button>
+      </div>
+      <div id="fetchStatus" class="status-msg"></div>
+      <div id="playlistHintBar" class="playlist-hint-bar">
+        <span>This video belongs to a playlist. Want to pick multiple videos from it?</span>
+        <button id="loadPlaylistBtn" type="button" class="btn-sm btn-primary">Load Whole Playlist</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="idleHint" class="idle-hint">
+        Paste a video or playlist link above — your preview and one-click Download buttons will appear here.
+      </div>
+
+      <div id="previewArea" class="preview">
+        <div id="thumbWrap" class="thumb-wrap">No preview</div>
+        <div class="preview-info">
+          <div id="videoTitle" class="video-title"></div>
+          <div id="videoMeta" class="video-meta"></div>
+          <div id="presets" class="presets"></div>
+        </div>
+      </div>
+
+      <div id="playlistArea" class="playlist-area">
+        <div class="pl-header">
+          <div>
+            <div id="plTitle" class="pl-title"></div>
+            <div id="plMeta" class="pl-meta"></div>
+          </div>
+        </div>
+        <div id="plPresets" class="presets"></div>
+        <div class="pl-toolbar">
+          <button id="plSelectAllBtn" type="button" class="btn-sm">Select All</button>
+          <button id="plSelectNoneBtn" type="button" class="btn-sm">Select None</button>
+          <input id="plFilter" class="pl-filter" type="text" placeholder="Filter videos by title..." autocomplete="off" />
+        </div>
+        <div id="plList" class="pl-list"></div>
+        <div class="pl-footer">
+          <label class="pl-subfolder">
+            <input id="plSubfolderChk" type="checkbox" checked />
+            Save into a subfolder named after this playlist
+          </label>
+          <button id="plDownloadBtn" type="button" class="btn-success btn-lg">Download Selected (0)</button>
+        </div>
+      </div>
+
+      <div id="downloadControls" style="display:none;">
+        <div class="download-row">
+          <button id="moreBtn" type="button" class="btn-sm">More options ▸</button>
+          <button id="downloadBtn" type="button" class="btn-success btn-lg">Download Now</button>
+        </div>
+
+        <div id="advDrawer" class="adv-drawer">
+          <label>Quality:
+            <select id="advQuality"></select>
+          </label>
+          <label>File type:
+            <select id="advFormat">
+              <option value="mp4">MP4</option>
+              <option value="mkv">MKV</option>
+              <option value="webm">WebM</option>
+              <option value="m4a">M4A (Audio)</option>
+              <option value="mp3">MP3 (Audio)</option>
+            </select>
+          </label>
+          <button id="allFormatsBtn" type="button" class="btn-sm">All Formats…</button>
+          <div id="exactNote" class="exact-note"></div>
+        </div>
+      </div>
+
+      <div class="folder-bar">
+        <strong>Saving to:</strong>
+        <span id="folderPath" class="folder-path">Loading...</span>
+        <span id="spacePill" class="space-pill"></span>
+        <button id="changeFolderBtn" type="button" class="btn-sm">Change</button>
+        <button id="openFolderBtn" type="button" class="btn-sm">Open Folder</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="queue-header">
+        <h2>Your Downloads</h2>
+        <button id="clearDoneBtn" type="button" class="btn-sm">Clear Done</button>
+      </div>
+      <div id="queueList">
+        <div class="empty-queue">Nothing downloading yet.</div>
+      </div>
+    </div>
+
+    <footer>Only save videos and music you are permitted to download. StreamFetch runs 100% locally on your computer.</footer>
+  </div>
+
+  <!-- Formats Modal -->
+  <div id="formatsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>All Available Formats</h3>
+        <button type="button" class="btn-sm" onclick="closeModal('formatsModal')">Close</button>
+      </div>
+      <div class="modal-body">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Ext</th><th>Resolution</th><th>Type</th><th>FPS</th><th>Size</th><th></th></tr>
+          </thead>
+          <tbody id="formatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Tools Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-hdr">
+        <h3>Settings &amp; Helper Tools</h3>
+        <button type="button" class="btn-sm" onclick="closeModal('settingsModal')">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <span>Simultaneous downloads (1 best for HDD &amp; i3 CPU)</span>
+          <select id="setConcurrent">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <span>Prefer H.264/AAC compatible streams for MP4</span>
+          <input id="setMp4Compat" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <span>Embed title &amp; metadata</span>
+          <input id="setEmbedMeta" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <span>Embed cover thumbnail</span>
+          <input id="setEmbedThumb" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <span>Warn before duplicate downloads</span>
+          <input id="setWarnDup" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <span>Auto-load video when pasting a link</span>
+          <input id="setAutoFetch" type="checkbox" />
+        </div>
+        <div class="setting-row">
+          <span>ASCII-only filenames</span>
+          <input id="setRestrict" type="checkbox" />
+        </div>
+
+        <h4 style="margin:18px 0 8px;font-size:13px;">Helper Tools (Official Sources Only)</h4>
+        <div id="depYtdlp" class="dep-box"></div>
+        <div id="depFfmpeg" class="dep-box"></div>
+        <div id="depLog" class="dep-log"></div>
+      </div>
+      <div class="modal-ftr">
+        <button type="button" onclick="refreshDeps()">Re-check Tools</button>
+        <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let currentVideo = null;
+    let currentPlaylist = null;
+    let playlistSelected = new Set();
+    let playlistPreset = { key: 'best', label: 'Best (MP4)', mode: 'video', height: null, container: 'mp4' };
+    let playlistHintUrl = '';
+    let presets = [];
+    let activePresetKey = '';
+    let exactFormat = null;
+    let fetching = false;
+    let lastFetchedUrl = '';
+    let jobsById = {};
+
+    const $ = id => document.getElementById(id);
+
+    function openModal(id) { $(id).classList.add('show'); }
+    function closeModal(id) { $(id).classList.remove('show'); }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function applyTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode === 'light' ? 'light' : 'dark');
+      $('themeBtn').textContent = mode === 'light' ? 'Dark Mode' : 'Light Mode';
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = $('fetchStatus');
+      if (!msg) { el.classList.remove('show', 'error'); return; }
+      el.textContent = msg;
+      el.classList.add('show');
+      el.classList.toggle('error', isError);
+    }
+
+    function updateFolderUI(folder, spaceText, low) {
+      if (folder !== undefined) $('folderPath').textContent = folder;
+      if (spaceText !== undefined) {
+        $('spacePill').textContent = spaceText;
+        $('spacePill').classList.toggle('low', !!low);
+      }
+    }
+
+    function updateDepsUI(deps) {
+      const missing = [];
+      if (!deps.ytdlp.installed) missing.push('yt-dlp');
+      if (!deps.ffmpeg.installed) missing.push('FFmpeg');
+      if (missing.length) {
+        $('setupBannerText').textContent = `Quick setup needed: ${missing.join(' and ')} is missing.`;
+        $('setupBanner').classList.add('show');
+      } else {
+        $('setupBanner').classList.remove('show');
+      }
+
+      const renderDep = (elId, key, label, info) => {
+        const badge = info.installed
+          ? `<span class="badge completed">Installed (${escapeHtml(info.version)})</span>`
+          : `<span class="badge failed">Missing</span>`;
+        const btnText = info.installed ? `Update ${label}` : `Install ${label}`;
+        $(elId).innerHTML = `
+          <div class="dep-top"><strong>${label}</strong>${badge}</div>
+          <div style="color:var(--muted);margin-bottom:8px;word-break:break-all;">${escapeHtml(info.path || info.notes)}</div>
+          <button type="button" class="btn-sm btn-primary" onclick="runDepAction('${key}')">${btnText}</button>
+        `;
+      };
+      renderDep('depYtdlp', 'ytdlp', 'yt-dlp', deps.ytdlp);
+      renderDep('depFfmpeg', 'ffmpeg', 'FFmpeg', deps.ffmpeg);
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      appState = data;
+      applyTheme(data.config.theme);
+      updateFolderUI(data.folder, data.space_text, data.low_space);
+      updateDepsUI(data.dependencies);
+      renderJobs(data.jobs);
+
+      $('setConcurrent').value = String(data.config.max_concurrent);
+      $('setMp4Compat').checked = data.config.prefer_mp4_compatible;
+      $('setEmbedMeta').checked = data.config.embed_metadata;
+      $('setEmbedThumb').checked = data.config.embed_thumbnail;
+      $('setWarnDup').checked = data.config.warn_duplicates;
+      $('setAutoFetch').checked = data.config.auto_fetch_on_paste;
+      $('setRestrict').checked = data.config.restrict_filenames;
+    }
+
+    async function fetchVideo(overrideUrl = '', forcePlaylist = false) {
+      if (fetching) return;
+      const url = (overrideUrl || $('urlInput').value).trim();
+      if (!url) { showStatus('Please paste a video or playlist link first.', true); return; }
+
+      fetching = true;
+      $('pasteBtn').disabled = true;
+      $('pasteBtn').textContent = 'Loading…';
+      $('goBtn').disabled = true;
+      $('playlistHintBar').classList.remove('show');
+      showStatus(forcePlaylist ? 'Loading playlist videos… please wait.' : 'Getting details… please wait.');
+
+      try {
+        const res = await fetch('/api/fetch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, force_playlist: forcePlaylist }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.detail || 'Could not load that link.', true);
+          return;
+        }
+        lastFetchedUrl = url;
+        if (data.type === 'playlist') {
+          showPlaylistPreview(data);
+        } else {
+          showVideoPreview(data);
+        }
+      } catch (err) {
+        showStatus('Lost connection to local StreamFetch server.', true);
+      } finally {
+        fetching = false;
+        $('pasteBtn').disabled = false;
+        $('pasteBtn').textContent = 'Paste & Load';
+        $('goBtn').disabled = false;
+      }
+    }
+
+    function showVideoPreview(info) {
+      currentVideo = info;
+      currentPlaylist = null;
+      exactFormat = null;
+      $('exactNote').classList.remove('show');
+      $('idleHint').style.display = 'none';
+      $('playlistArea').classList.remove('show');
+      $('previewArea').classList.add('show');
+      $('downloadControls').style.display = 'block';
+
+      if (info.drm_detected) {
+        showStatus('This video is copy-protected (DRM) and cannot be downloaded.', true);
+      } else {
+        showStatus('');
+      }
+
+      if (info.playlist_url) {
+        playlistHintUrl = info.playlist_url;
+        $('playlistHintBar').classList.add('show');
+      } else {
+        playlistHintUrl = '';
+        $('playlistHintBar').classList.remove('show');
+      }
+
+      $('downloadBtn').disabled = !!info.drm_detected;
+      $('videoTitle').textContent = info.title;
+      $('videoMeta').textContent = `${info.uploader}  •  ${info.duration_label}`;
+      if (info.thumbnail_url) {
+        $('thumbWrap').innerHTML = `<img src="${escapeHtml(info.thumbnail_url)}" alt="Thumbnail" />`;
+      } else {
+        $('thumbWrap').textContent = 'No preview';
+      }
+
+      // Build advanced quality options strictly from available resolutions (with size estimates!)
+      const qSel = $('advQuality');
+      qSel.innerHTML = '';
+      for (const c of info.resolution_choices) {
+        const opt = document.createElement('option');
+        opt.value = c.height === null ? '' : String(c.height);
+        opt.textContent = c.size_label ? `${c.label}  (${c.size_label})` : c.label;
+        qSel.appendChild(opt);
+      }
+      $('advFormat').value = 'mp4';
+
+      buildPresets(info);
+    }
+
+    function buildPresets(info) {
+      const container = $('presets');
+      container.innerHTML = '';
+      presets = [];
+
+      const bestChoice = info.resolution_choices.find(c => c.height === null);
+      const maxH = info.max_height || 0;
+      let bestLabel = 'Best Video';
+      if (maxH >= 2140) bestLabel = `Best (${maxH}p 4K)`;
+      else if (maxH >= 1060) bestLabel = `Best (${maxH}p HD)`;
+      else if (maxH > 0) bestLabel = `Best (${maxH}p)`;
+
+      presets.push({
+        key: 'best',
+        label: bestLabel,
+        size: bestChoice?.size_label || '',
+        mode: 'video',
+        height: null,
+        format: 'mp4',
+      });
+
+      for (const [target, lbl] of [[1080, '1080p HD'], [720, '720p'], [480, '480p']]) {
+        const match = info.resolution_choices.find(c => c.height !== null && Math.abs(c.height - target) <= 16);
+        if (match && Math.abs(match.height - maxH) > 16) {
+          presets.push({
+            key: `p${target}`,
+            label: lbl,
+            size: match.size_label || '',
+            mode: 'video',
+            height: match.height,
+            format: 'mp4',
+          });
+        }
+        if (presets.length >= 3) break;
+      }
+
+      presets.push({
+        key: 'mp3',
+        label: 'Audio (MP3)',
+        size: info.audio_size_label || '',
+        mode: 'audio',
+        height: null,
+        format: 'mp3',
+      });
+
+      for (const pr of presets) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-btn';
+        btn.dataset.key = pr.key;
+        btn.innerHTML = pr.size
+          ? `<span>${escapeHtml(pr.label)}</span><span class="preset-size">${escapeHtml(pr.size)}</span>`
+          : `<span>${escapeHtml(pr.label)}</span>`;
+        btn.onclick = () => selectPreset(pr.key);
+        container.appendChild(btn);
+      }
+      selectPreset(presets[0].key);
+    }
+
+    // ----------------------------------------------------------------
+    // Playlist UI
+    // ----------------------------------------------------------------
+    const PL_PRESETS = [
+      { key: 'best', label: 'Best (MP4)', mode: 'video', height: null, container: 'mp4' },
+      { key: '1080', label: '1080p HD', mode: 'video', height: 1080, container: 'mp4' },
+      { key: '720', label: '720p', mode: 'video', height: 720, container: 'mp4' },
+      { key: '480', label: '480p', mode: 'video', height: 480, container: 'mp4' },
+      { key: 'mp3', label: 'Audio (MP3)', mode: 'audio', height: null, container: 'mp3' },
+    ];
+
+    function showPlaylistPreview(pl) {
+      currentPlaylist = pl;
+      currentVideo = null;
+      playlistSelected = new Set();
+      for (const e of pl.entries) {
+        if (!e.unavailable) playlistSelected.add(e.index);
+      }
+
+      $('idleHint').style.display = 'none';
+      $('previewArea').classList.remove('show');
+      $('downloadControls').style.display = 'none';
+      $('playlistHintBar').classList.remove('show');
+      $('playlistArea').classList.add('show');
+      showStatus('');
+
+      const availCount = pl.entries.filter(e => !e.unavailable).length;
+      $('plTitle').textContent = pl.title;
+      $('plMeta').textContent = `${pl.uploader}  •  ${availCount} available video${availCount === 1 ? '' : 's'}${pl.count > availCount ? ` (${pl.count - availCount} unavailable)` : ''}`;
+      $('plFilter').value = '';
+
+      const pBox = $('plPresets');
+      pBox.innerHTML = PL_PRESETS.map(p =>
+        `<button type="button" class="preset-btn ${p.key === playlistPreset.key ? 'active' : ''}" data-plkey="${p.key}" onclick="selectPlPreset('${p.key}')">${escapeHtml(p.label)}</button>`
+      ).join('');
+
+      renderPlaylistEntries();
+      updatePlDownloadBtn();
+    }
+
+    window.selectPlPreset = key => {
+      const found = PL_PRESETS.find(p => p.key === key);
+      if (!found) return;
+      playlistPreset = found;
+      document.querySelectorAll('#plPresets .preset-btn').forEach(b => b.classList.toggle('active', b.dataset.plkey === key));
+    };
+
+    function renderPlaylistEntries() {
+      if (!currentPlaylist) return;
+      const q = $('plFilter').value.trim().toLowerCase();
+      const filtered = currentPlaylist.entries.filter(e => !q || e.title.toLowerCase().includes(q));
+      const box = $('plList');
+      if (!filtered.length) {
+        box.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px;">No matching videos.</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(e => {
+        const checked = !e.unavailable && playlistSelected.has(e.index) ? 'checked' : '';
+        const disabled = e.unavailable ? 'disabled' : '';
+        return `
+          <label class="pl-item ${disabled}">
+            <input type="checkbox" ${checked} ${disabled} onchange="togglePlEntry(${e.index}, this.checked)" />
+            <span class="pl-idx">${e.index}.</span>
+            <span class="pl-item-title" title="${escapeHtml(e.title)}">${escapeHtml(e.title)}</span>
+            <span class="pl-dur">${escapeHtml(e.duration_label || (e.unavailable ? 'Unavailable' : ''))}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    window.togglePlEntry = (idx, checked) => {
+      if (checked) playlistSelected.add(idx);
+      else playlistSelected.delete(idx);
+      updatePlDownloadBtn();
+    };
+
+    function updatePlDownloadBtn() {
+      const n = playlistSelected.size;
+      const btn = $('plDownloadBtn');
+      btn.textContent = `Download Selected (${n})`;
+      btn.disabled = n === 0;
+    }
+
+    async function downloadSelectedPlaylist() {
+      if (!currentPlaylist || playlistSelected.size === 0) return;
+      const items = currentPlaylist.entries
+        .filter(e => !e.unavailable && playlistSelected.has(e.index))
+        .map(e => ({
+          url: e.url,
+          title: e.title,
+          video_id: e.video_id,
+          thumbnail_url: e.thumbnail_url,
+        }));
+
+      const btn = $('plDownloadBtn');
+      btn.disabled = true;
+      btn.textContent = 'Adding to queue…';
+      try {
+        const res = await fetch('/api/download-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            playlist_title: currentPlaylist.title,
+            use_subfolder: $('plSubfolderChk').checked,
+            mode: playlistPreset.mode,
+            height: playlistPreset.height,
+            quality_label: playlistPreset.label,
+            container: playlistPreset.container,
+            items,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.detail || 'Could not queue playlist.', true);
+          return;
+        }
+        const skipTxt = data.skipped > 0 ? ` (${data.skipped} skipped as duplicates)` : '';
+        showStatus(`Added ${data.added} video${data.added === 1 ? '' : 's'} to your download queue${skipTxt}.`);
+        pollJobs();
+      } finally {
+        updatePlDownloadBtn();
+      }
+    }
+
+    function selectPreset(key) {
+      activePresetKey = key;
+      exactFormat = null;
+      $('exactNote').classList.remove('show');
+      const pr = presets.find(p => p.key === key);
+      if (pr) {
+        $('advFormat').value = pr.format;
+        if (pr.mode === 'video') {
+          $('advQuality').value = pr.height === null ? '' : String(pr.height);
+        }
+      }
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+    }
+
+    async function startDownload(force = false) {
+      if (!currentVideo) return;
+      const fmtVal = $('advFormat').value;
+      const isAudio = fmtVal === 'mp3' || fmtVal === 'm4a';
+      const qSel = $('advQuality');
+      const qVal = qSel.value;
+      const qText = qSel.options[qSel.selectedIndex]?.textContent || 'Best Available';
+
+      const payload = {
+        url: currentVideo.url,
+        title: currentVideo.title,
+        mode: exactFormat ? (exactFormat.has_video ? 'video' : 'audio') : (isAudio ? 'audio' : 'video'),
+        height: exactFormat ? exactFormat.height : (isAudio || !qVal ? null : parseInt(qVal, 10)),
+        quality_label: exactFormat
+          ? `Format ${exactFormat.format_id} (${exactFormat.resolution})`
+          : (isAudio ? `Audio (${fmtVal.toUpperCase()})` : qText),
+        container: fmtVal,
+        exact_format_id: exactFormat ? exactFormat.format_id : null,
+        thumbnail_url: currentVideo.thumbnail_url,
+        video_id: currentVideo.video_id,
+        force,
+      };
+
+      const res = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.status === 409 && data.duplicate) {
+        if (confirm(`${data.message}\n\nDownload it again?`)) {
+          return startDownload(true);
+        }
+        return;
+      }
+      if (!res.ok) {
+        alert(data.detail || 'Could not start download.');
+        return;
+      }
+      pollJobs();
+    }
+
+    function renderJobs(jobs) {
+      jobsById = {};
+      const list = $('queueList');
+      if (!jobs || !jobs.length) {
+        list.innerHTML = '<div class="empty-queue">Nothing downloading yet.</div>';
+        return;
+      }
+      for (const j of jobs) jobsById[j.id] = j;
+      list.innerHTML = jobs.map(j => {
+        const st = j.status;
+        let cls = '', badgeText = st, meta = j.format_summary;
+        if (st === 'Queued') { badgeText = 'Waiting'; meta = `Waiting its turn • ${j.format_summary}`; }
+        else if (st === 'Downloading') {
+          cls = 'downloading';
+          badgeText = j.progress > 0 ? `${Math.round(j.progress)}%` : 'Starting';
+          const bits = [j.format_summary];
+          if (j.eta_text) bits.push(`${j.eta_text} left`);
+          else if (j.speed_text) bits.push(j.speed_text);
+          if (j.bytes_label) bits.push(j.bytes_label);
+          meta = bits.join('  •  ');
+        } else if (st === 'Merging / Converting') {
+          cls = 'processing';
+          badgeText = 'Finishing';
+          meta = 'Putting video & audio together… almost done';
+        } else if (st === 'Paused') {
+          cls = 'paused';
+          badgeText = 'Paused';
+          meta = 'Paused — click Resume to continue';
+        } else if (st === 'Completed') {
+          cls = 'completed';
+          badgeText = 'Done ✓';
+          meta = `Saved! • ${j.format_summary}`;
+        } else if (st === 'Failed') {
+          cls = 'failed';
+          badgeText = "Couldn't download";
+        } else if (st === 'Cancelled') {
+          badgeText = 'Cancelled';
+        }
+
+        let actions = '';
+        if (st === 'Queued' || st === 'Downloading') {
+          actions = `<button class="btn-sm" onclick="jobAction('${j.id}','pause')">Pause</button>
+                     <button class="btn-sm btn-danger" onclick="jobAction('${j.id}','cancel')">Cancel</button>`;
+        } else if (st === 'Merging / Converting') {
+          actions = `<button class="btn-sm btn-danger" onclick="jobAction('${j.id}','cancel')">Cancel</button>`;
+        } else if (st === 'Paused') {
+          actions = `<button class="btn-sm btn-primary" onclick="jobAction('${j.id}','resume')">Resume</button>
+                     <button class="btn-sm" onclick="removeJob('${j.id}')">✕</button>`;
+        } else if (st === 'Failed' || st === 'Cancelled') {
+          actions = `<button class="btn-sm btn-primary" onclick="jobAction('${j.id}','resume')">Try Again</button>
+                     <button class="btn-sm" onclick="removeJob('${j.id}')">✕</button>`;
+        } else if (st === 'Completed') {
+          if (j.file_exists) {
+            actions += `<button class="btn-sm btn-primary" onclick="openJob('${j.id}',true)">Play / Open</button>`;
+          }
+          actions += `<button class="btn-sm btn-soft-success" onclick="openJob('${j.id}',false)">Show Folder</button>
+                      <button class="btn-sm" onclick="removeJob('${j.id}')">✕</button>`;
+        }
+
+        return `
+          <div class="job-card">
+            <div class="job-top">
+              <div class="job-title" title="${escapeHtml(j.title)}">${escapeHtml(j.title)}</div>
+              <span class="badge ${cls}">${escapeHtml(badgeText)}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${cls}" style="width:${Math.max(0, Math.min(100, j.progress))}%"></div>
+            </div>
+            <div class="job-bottom">
+              <div class="job-meta">${escapeHtml(meta)}</div>
+              <div class="job-actions">${actions}</div>
+            </div>
+            ${j.error_message && st === 'Failed' ? `<div class="job-error">${escapeHtml(j.error_message)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function pollJobs() {
+      try {
+        const res = await fetch('/api/jobs');
+        if (!res.ok) return;
+        const data = await res.json();
+        renderJobs(data.jobs);
+        updateFolderUI(undefined, data.space_text, data.low_space);
+      } catch (_e) {}
+    }
+
+    async function jobAction(id, action) {
+      await fetch(`/api/jobs/${id}/${action}`, { method: 'POST' });
+      pollJobs();
+    }
+    async function removeJob(id) {
+      await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+      pollJobs();
+    }
+    async function openJob(id, play) {
+      const j = jobsById[id];
+      if (!j) return;
+      await openPath(j.output_dir, j.output_filepath, play);
+    }
+    async function openPath(folder, filepath, play) {
+      await fetch('/api/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder, filepath, play }),
+      });
+    }
+
+    async function saveSettings() {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          max_concurrent: parseInt($('setConcurrent').value, 10),
+          prefer_mp4_compatible: $('setMp4Compat').checked,
+          embed_metadata: $('setEmbedMeta').checked,
+          embed_thumbnail: $('setEmbedThumb').checked,
+          warn_duplicates: $('setWarnDup').checked,
+          auto_fetch_on_paste: $('setAutoFetch').checked,
+          restrict_filenames: $('setRestrict').checked,
+        }),
+      });
+      closeModal('settingsModal');
+    }
+
+    async function refreshDeps() {
+      const res = await fetch('/api/dependencies/refresh', { method: 'POST' });
+      const deps = await res.json();
+      updateDepsUI(deps);
+    }
+
+    async function runDepAction(target) {
+      const log = $('depLog');
+      const res = await fetch('/api/dependencies/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target, confirmed: false }),
+      });
+      const data = await res.json();
+      if (data.requires_manual) {
+        alert(data.description);
+        return;
+      }
+      if (!confirm(`${data.description}\n\nCommand:\n${data.command}\n\nRun this official command now?`)) {
+        return;
+      }
+      log.classList.add('show');
+      log.textContent = `Running: ${data.command}\nPlease wait…`;
+      const runRes = await fetch('/api/dependencies/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target, confirmed: true }),
+      });
+      const runData = await runRes.json();
+      log.textContent = (runData.output || (runData.ok ? 'Done!' : 'Failed.')) + (runData.ok ? '\n\n--- SUCCESS ---' : '\n\n--- FAILED ---');
+      refreshDeps();
+    }
+
+    // Wire events
+    $('pasteBtn').onclick = async () => {
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (text) {
+          $('urlInput').value = text;
+          fetchVideo();
+          return;
+        }
+      } catch (_e) {}
+      $('urlInput').focus();
+      showStatus('Press Ctrl+V in the link box to paste your link.');
+    };
+    $('goBtn').onclick = () => fetchVideo();
+    $('loadPlaylistBtn').onclick = () => {
+      if (playlistHintUrl) fetchVideo(playlistHintUrl, true);
+    };
+    $('plSelectAllBtn').onclick = () => {
+      if (!currentPlaylist) return;
+      const q = $('plFilter').value.trim().toLowerCase();
+      for (const e of currentPlaylist.entries) {
+        if (!e.unavailable && (!q || e.title.toLowerCase().includes(q))) {
+          playlistSelected.add(e.index);
+        }
+      }
+      renderPlaylistEntries();
+      updatePlDownloadBtn();
+    };
+    $('plSelectNoneBtn').onclick = () => {
+      if (!currentPlaylist) return;
+      const q = $('plFilter').value.trim().toLowerCase();
+      if (!q) {
+        playlistSelected.clear();
+      } else {
+        for (const e of currentPlaylist.entries) {
+          if (e.title.toLowerCase().includes(q)) playlistSelected.delete(e.index);
+        }
+      }
+      renderPlaylistEntries();
+      updatePlDownloadBtn();
+    };
+    $('plFilter').addEventListener('input', renderPlaylistEntries);
+    $('plDownloadBtn').onclick = downloadSelectedPlaylist;
+    $('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') fetchVideo(); });
+    $('urlInput').addEventListener('paste', () => {
+      setTimeout(() => {
+        if (appState?.config?.auto_fetch_on_paste) {
+          const v = $('urlInput').value.trim();
+          if (v.startsWith('http') && v !== lastFetchedUrl) fetchVideo();
+        }
+      }, 60);
+    });
+
+    $('moreBtn').onclick = () => {
+      const open = $('advDrawer').classList.toggle('show');
+      $('moreBtn').textContent = open ? 'Fewer options ▾' : 'More options ▸';
+    };
+    $('advQuality').onchange = () => {
+      activePresetKey = ''; exactFormat = null; $('exactNote').classList.remove('show');
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    };
+    $('advFormat').onchange = () => {
+      activePresetKey = ''; exactFormat = null; $('exactNote').classList.remove('show');
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    };
+
+    $('allFormatsBtn').onclick = () => {
+      if (!currentVideo) return;
+      const body = $('formatsBody');
+      body.innerHTML = currentVideo.formats.map((f, idx) => `
+        <tr>
+          <td>${escapeHtml(f.format_id)}</td>
+          <td>${escapeHtml(f.ext)}</td>
+          <td>${escapeHtml(f.resolution)}</td>
+          <td>${escapeHtml(f.kind_label)}</td>
+          <td>${f.fps ?? '—'}</td>
+          <td>${escapeHtml(f.size_label)}</td>
+          <td><button type="button" class="btn-sm btn-primary" onclick="pickFormat(${idx})">Use</button></td>
+        </tr>
+      `).join('');
+      openModal('formatsModal');
+    };
+    window.pickFormat = idx => {
+      const f = currentVideo.formats[idx];
+      if (!f) return;
+      exactFormat = f;
+      activePresetKey = '';
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      if (f.has_video) {
+        $('advFormat').value = ['mp4','mkv','webm'].includes(f.ext.toLowerCase()) ? f.ext.toLowerCase() : 'mkv';
+      } else {
+        $('advFormat').value = f.ext.toLowerCase() === 'm4a' ? 'm4a' : 'mp3';
+      }
+      $('exactNote').textContent = `Custom format selected: #${f.format_id} (${f.resolution}, ${f.ext}, ${f.size_label})`;
+      $('exactNote').classList.add('show');
+      closeModal('formatsModal');
+    };
+
+    $('downloadBtn').onclick = () => startDownload(false);
+    $('clearDoneBtn').onclick = async () => { await fetch('/api/jobs/clear-done', { method: 'POST' }); pollJobs(); };
+
+    $('changeFolderBtn').onclick = async () => {
+      const res = await fetch('/api/folder/pick', { method: 'POST' });
+      const data = await res.json();
+      if (!data.cancelled) updateFolderUI(data.folder, data.space_text, data.low_space);
+    };
+    $('openFolderBtn').onclick = () => openPath('', '', false);
+
+    $('themeBtn').onclick = async () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: next }),
+      });
+    };
+    $('settingsBtn').onclick = () => openModal('settingsModal');
+    $('fixSetupBtn').onclick = () => openModal('settingsModal');
+
+    loadState();
+    setInterval(pollJobs, 500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# PyInstaller build outputs
+build/
+dist/
+dist_v2/
+
+# Local app fallback data & temporary download artifacts
+.streamfetch_data/
+*.part
+*.ytdl
+*.temp
+
+# Local binary tools (optional)
+tools/
+bin/
+
+# Environment / secrets
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
